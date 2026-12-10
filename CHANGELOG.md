@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.1.11 (2026-12-10)
+
+### 
+
+- Extract Energy Meter value only if sensor was detected
+  ([#179](https://github.com/kellerza/pysma/pull/179),
+  [`10a84bf`](https://github.com/kellerza/pysma/commit/10a84bf6cd4e13eb6fc7d054ff95361c00518e1f))
+
+- Fix: return the readable firmware version from device_info
+  ([#174](https://github.com/kellerza/pysma/pull/174),
+  [`0b50a09`](https://github.com/kellerza/pysma/commit/0b50a0995599e4e8ca24c52e581cff8f3f2f95fc))
+
+
 ## v1.1.10 (2026-10-20)
 
 ### 
