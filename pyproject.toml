@@ -84,7 +84,7 @@ ini_options.asyncio_mode = "auto"
 [tool.semantic_release]
 # https://python-semantic-release.readthedocs.io/en/latest/configuration.html#version-toml
 version_toml = [ "pyproject.toml:project.version" ]
-build_command = "pip install uv && uv build"
+build_command = "pip install uv==0.10.2 && uv build"  # same uv as UV_VERSION in ci.yml, which publishes
 commit_parser = "emoji"
 commit_parser_options.major_tags = [ ":boom:" ]
 commit_parser_options.minor_tags = [ ":rocket:" ]
