@@ -1,10 +1,14 @@
 """Test sma_modbus."""
 
+from collections.abc import Iterator
+from unittest.mock import MagicMock, patch
+
 import pytest
 from modbus_connection import (
     IllegalDataAddressError,
     ModbusConnectionError,
     ModbusError,
+    ModbusTcpParams,
     ModbusTimeoutError,
     ServerDeviceBusyError,
 )
@@ -145,6 +149,96 @@ async def test_device_info_errors(
 
     with pytest.raises(expected):
         await sma.device_info()
+
+
+@pytest.fixture
+def probe_connection(mock_modbus_connection) -> Iterator[MagicMock]:
+    """Let SMAModbus.probe() create the mock connection, and spy on close()."""
+    with (
+        patch(
+            "pysma.sma_modbus.ModbusConnection", return_value=mock_modbus_connection
+        ) as connection_cls,
+        patch.object(
+            mock_modbus_connection, "close", wraps=mock_modbus_connection.close
+        ),
+    ):
+        yield connection_cls
+
+
+async def test_probe(mock_modbus_connection, probe_connection: MagicMock) -> None:
+    """probe() reads the type label from the given host, port and unit, then closes."""
+    _seed_type_label(mock_modbus_connection.for_unit(5))
+
+    info = await SMAModbus.probe("192.0.2.10", port=1502, sma_unit_id=5)
+
+    assert info.serial == "1900123456"
+    probe_connection.assert_called_once_with(
+        ModbusTcpParams(host="192.0.2.10", port=1502)
+    )
+    mock_modbus_connection.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        pytest.param(ModbusTimeoutError("timeout"), SmaTimeoutException, id="timeout"),
+        pytest.param(
+            ModbusConnectionError("refused"), SmaConnectionException, id="connection"
+        ),
+    ],
+)
+async def test_probe_connect_errors(
+    mock_modbus_connection,
+    probe_connection: MagicMock,
+    error: ModbusError,
+    expected: type[SmaException],
+) -> None:
+    """probe() maps connect errors to pysma exceptions and still closes."""
+    with (
+        patch.object(mock_modbus_connection, "connect", side_effect=error),
+        pytest.raises(expected),
+    ):
+        await SMAModbus.probe("192.0.2.10")
+
+    mock_modbus_connection.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        pytest.param(IllegalDataAddressError(), SmaReadException, id="exception"),
+        pytest.param(ModbusTimeoutError("timeout"), SmaTimeoutException, id="timeout"),
+        pytest.param(
+            ModbusConnectionError("lost"), SmaConnectionException, id="connection"
+        ),
+    ],
+)
+async def test_probe_read_errors(
+    mock_modbus_connection,
+    probe_connection: MagicMock,
+    error: ModbusError,
+    expected: type[SmaException],
+) -> None:
+    """probe() maps read errors to pysma exceptions and still closes."""
+    mock_modbus_connection.for_unit(3).fail_requests(error)
+
+    with pytest.raises(expected):
+        await SMAModbus.probe("192.0.2.10")
+
+    mock_modbus_connection.close.assert_awaited_once()
+
+
+async def test_probe_no_serial(
+    mock_modbus_connection, probe_connection: MagicMock
+) -> None:
+    """probe() raises SmaReadException for a unit without device info."""
+    unit = mock_modbus_connection.for_unit(3)
+    unit.input[30057] = [NAN_U32 >> 16, NAN_U32 & 0xFFFF]
+
+    with pytest.raises(SmaReadException, match="unit ID 3"):
+        await SMAModbus.probe("192.0.2.10")
+
+    mock_modbus_connection.close.assert_awaited_once()
 
 
 async def test_get_sensors(mock_modbus_connection) -> None:

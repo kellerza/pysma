@@ -364,6 +364,28 @@ class SMAModbus:
             sw_version=version_int_to_string(label.sw_version),
         )
 
+    @classmethod
+    async def probe(
+        cls, host: str, port: int = 502, sma_unit_id: int = DEFAULT_SMA_UNIT_ID
+    ) -> DeviceInfo:
+        """Connect, read device_info() and close again.
+
+        A cheap check that a Modbus device answers and which device it is,
+        e.g. to compare its serial with the WebConnect serial.
+
+        Raises:
+            SmaReadException: the unit rejected the read or has no serial.
+            SmaTimeoutException: the device did not answer in time.
+            SmaConnectionException: the device could not be reached.
+
+        """
+        sma = cls(host=host, port=port, sma_unit_id=sma_unit_id)
+        try:
+            await sma.connect()
+            return await sma.device_info()
+        finally:
+            await sma.close()
+
     async def get_sensors(self) -> Sensors:
         """Get the sensors whose register exists on this device.
 
