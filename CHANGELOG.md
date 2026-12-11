@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.1.15 (2026-12-11)
+
+### 
+
+- Fall back to en-US when a language is not packaged
+  ([#185](https://github.com/kellerza/pysma/pull/185),
+  [`eacd649`](https://github.com/kellerza/pysma/commit/eacd649322d968902c56ca4a9059f48450a4cf6a))
+
+
 ## v1.1.14 (2026-12-11)
 
 ### 
