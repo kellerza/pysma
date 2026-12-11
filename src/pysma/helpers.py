@@ -58,7 +58,10 @@ def load_l10n(lang: str) -> dict:
 
 
 def _load_l10n_from_package(locale: str) -> dict:
-    data = pkgutil.get_data("pysma", f"l10n/{locale}.json")
+    try:
+        data = pkgutil.get_data("pysma", f"l10n/{locale}.json")
+    except FileNotFoundError:
+        return {}
     if data is None:
         return {}
     return json.loads(data)
