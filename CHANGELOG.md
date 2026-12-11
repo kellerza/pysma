@@ -2,6 +2,18 @@
 
 <!-- version list -->
 
+## v1.1.12 (2026-12-11)
+
+### 
+
+- Lands https://github.com/kellerza/pysma/pull/176 on main; it was merged into its stacked base
+  branch. ([#182](https://github.com/kellerza/pysma/pull/182),
+  [`0356842`](https://github.com/kellerza/pysma/commit/035684209c6f59438d98647c1e9dbe10d6ac9f86))
+
+- Read inverter measurements over Modbus ([#182](https://github.com/kellerza/pysma/pull/182),
+  [`0356842`](https://github.com/kellerza/pysma/commit/035684209c6f59438d98647c1e9dbe10d6ac9f86))
+
+
 ## v1.1.11 (2026-12-10)
 
 ### 
