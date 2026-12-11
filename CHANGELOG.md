@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.1.16 (2026-12-11)
+
+### 
+
+- Read operating mode, temperature, insulation and power limits over Modbus
+  ([#186](https://github.com/kellerza/pysma/pull/186),
+  [`dacd701`](https://github.com/kellerza/pysma/commit/dacd701873e8e070ebb668c90b7a99b78a2ada4b))
+
+
 ## v1.1.15 (2026-12-11)
 
 ### 
