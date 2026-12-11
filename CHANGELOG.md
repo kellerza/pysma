@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.1.13 (2026-12-11)
+
+### 
+
+- Pin uv in the release build to the publishing version
+  ([#183](https://github.com/kellerza/pysma/pull/183),
+  [`600ba18`](https://github.com/kellerza/pysma/commit/600ba188924a7e96551442ee8c2a21d988398841))
+
+
 ## v1.1.12 (2026-12-11)
 
 ### 
