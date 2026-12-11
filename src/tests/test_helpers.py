@@ -2,7 +2,9 @@
 
 from dataclasses import asdict
 
-from pysma.helpers import DeviceInfo, ensure_string, version_int_to_string
+import pytest
+
+from pysma.helpers import DeviceInfo, ensure_string, load_l10n, version_int_to_string
 
 
 def test_version_int_to_string() -> None:
@@ -40,3 +42,14 @@ def test_devtype() -> None:
         "manufacturer": "SMA",
         "sw_version": "1",
     }
+
+
+def test_load_l10n() -> None:
+    """Test loading a packaged language."""
+    assert load_l10n("de-DE") != load_l10n("en-US")
+
+
+def test_load_l10n_unknown_language(caplog: pytest.LogCaptureFixture) -> None:
+    """Test an unknown language falls back to en-US."""
+    assert load_l10n("xx-XX") == load_l10n("en-US")
+    assert "Language 'xx-XX' not found in package" in caplog.text
