@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v1.1.14 (2026-12-11)
+
+### 
+
+- Detect Energy Meter from its values when the serial is missing
+  ([#184](https://github.com/kellerza/pysma/pull/184),
+  [`0eae1ad`](https://github.com/kellerza/pysma/commit/0eae1adf3125d54c6ce1546859c7b34ca0cd69eb))
+
+
 ## v1.1.13 (2026-12-11)
 
 ### 
