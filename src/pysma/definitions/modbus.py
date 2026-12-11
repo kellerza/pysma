@@ -66,6 +66,13 @@ sensor_map: list[tuple[Sensor, ModbusRegister]] = [
     (wc.operating_status, _tag(33003)),  # Operation.RunStt
     (wc.inverter_condition, _tag(32385)),  # Operation.Inverter.Health
     (wc.grid_relay_status, _tag(30217)),  # Operation.GriSwStt
+    (wc.operating_mode, _tag(40009)),  # Operation.OpMod
+    (wc.grid_connection_status, _tag(30881)),  # Operation.PvGriConn
+    (wc.inverter_temp, _s32(30953)),  # Coolsys.Cab.TmpVal
+    (wc.pv_isolation_resistance, _u32(30225)),  # Isolation.LeakRis
+    (wc.insulation_residual_current, _s32(31247)),  # Isolation.FltA
+    (wc.inverter_power_limit, _u32(30231)),  # Inverter.WLim
+    (wc.active_power_limitation, _u32(30233)),  # Inverter.WMax
     (wc.pv_power_a, _s32(30773)),  # DcMs.Watt[A]
     (wc.pv_power_b, _s32(30961)),  # DcMs.Watt[B]
     (wc.pv_voltage_a, _s32(30771)),  # DcMs.Vol[A]

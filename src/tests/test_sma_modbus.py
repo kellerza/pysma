@@ -22,7 +22,7 @@ from pysma.definitions import webconnect as wc
 from pysma.definitions.modbus import NAN_S32, NAN_TAG, NAN_U32
 from pysma.helpers import DeviceInfo
 from pysma.modbus_controls import ModbusControl
-from pysma.sensor import Sensors
+from pysma.sensor import Sensor, Sensors
 from pysma.sma_modbus import (
     MODEL_ID_IMMEDIATE_CONTROLS,
     MODEL_ID_STORAGE_CONTROLS,
@@ -218,6 +218,63 @@ async def test_read(mock_modbus_connection) -> None:
     assert sensors[wc.pv_power_a.name].value == 0  # NaN W reads as 0, as on WebConnect
     assert sensors[wc.voltage_l1.name].value is None
     assert sensors[wc.pv_gen_meter.name].value is None  # no Modbus register
+
+
+@pytest.mark.parametrize(
+    ("sensor", "address", "registers", "expected"),
+    [
+        pytest.param(wc.operating_mode, 40009, [0, 1467], "Start", id="operating_mode"),
+        pytest.param(
+            wc.grid_connection_status,
+            30881,
+            [0, 1780],
+            "Public electricity mains",
+            id="grid_connection_status",
+        ),
+        pytest.param(wc.inverter_temp, 30953, [0xFFFF, 0xFFCE], -5, id="inverter_temp"),
+        pytest.param(
+            wc.pv_isolation_resistance,
+            30225,
+            [38, 50632],
+            2541,
+            id="pv_isolation_resistance",
+        ),
+        pytest.param(
+            wc.insulation_residual_current,
+            31247,
+            [0, 34],
+            34,
+            id="insulation_residual_current",
+        ),
+        pytest.param(
+            wc.inverter_power_limit, 30231, [0, 5000], 5000, id="inverter_power_limit"
+        ),
+        pytest.param(
+            wc.active_power_limitation,
+            30233,
+            [0, 4000],
+            4000,
+            id="active_power_limitation",
+        ),
+    ],
+)
+async def test_read_inverter_registers(
+    mock_modbus_connection,
+    sensor: Sensor,
+    address: int,
+    registers: list[int],
+    expected: str | float,
+) -> None:
+    """read() decodes the inverter's status, temperature, insulation and limits."""
+    mock_modbus_connection.for_unit(3).input[address] = registers
+    sensors = Sensors([sensor])
+    sensors[sensor.name].enabled = True
+    sma = SMAModbus(connection=mock_modbus_connection)
+    await sma.connect()
+
+    assert await sma.read(sensors)
+
+    assert sensors[sensor.name].value == expected
 
 
 async def test_read_skips_disabled_and_unmapped(mock_modbus_connection) -> None:
