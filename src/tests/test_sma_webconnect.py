@@ -576,6 +576,72 @@ class Test_SMA_class:
         sma = SMAWebConnect(session, self.host, "pass")
         assert len(await sma.get_sensors()) == number_of_sensors
 
+    @pytest.mark.parametrize(
+        ("energy_meter", "meter_values", "expected"),
+        [
+            pytest.param(
+                {"1": [{"low": 0, "high": None, "val": 1234567890}]},
+                {"1": [{"val": None}]},
+                True,
+                id="serial",
+            ),
+            pytest.param(
+                {"1": [{"low": 0, "high": None, "val": None}] * 10},
+                {"1": [{"val": 639}]},
+                True,
+                id="no_serial_with_meter_values",
+            ),
+            pytest.param(
+                {"1": [{"low": 0, "high": None, "val": None}] * 10},
+                {"1": [{"val": None}]},
+                False,
+                id="no_serial_no_meter_values",
+            ),
+            pytest.param(
+                None,
+                {"1": [{"val": 0}]},
+                False,
+                id="no_serial_key_zero_meter_values",
+            ),
+        ],
+    )
+    async def test_get_sensors_energy_meter(
+        self,
+        energy_meter: dict | None,
+        meter_values: dict,
+        expected: bool,
+        mock_aioresponse: aioresponses,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Test the Energy Meter is detected from its serial or its values."""
+        params = {} if energy_meter is None else {"6800_008AA300": energy_meter}
+        mock_aioresponse.post(
+            f"{self.base_url}/dyn/login.json", payload={"result": {"sid": "ABCD"}}
+        )
+        mock_aioresponse.post(
+            f"{self.base_url}/dyn/getAllOnlValues.json?sid=ABCD",
+            payload={
+                "result": {
+                    "0199-xxxxx385": {
+                        "6100_40463600": meter_values,
+                        "6100_40463700": meter_values,
+                        "6400_00462400": meter_values,
+                    }
+                }
+            },
+        )
+        mock_aioresponse.post(
+            f"{self.base_url}/dyn/getAllParamValues.json?sid=ABCD",
+            payload={"result": {"0199-xxxxx385": params}},
+        )
+
+        session = aiohttp.ClientSession()
+        sma = SMAWebConnect(session, self.host, "pass")
+        sensors = await sma.get_sensors()
+
+        assert ("metering_power_absorbed" in sensors) is expected
+        assert "Not found" not in caplog.text
+
     async def test_get_capabilities(self, mock_aioresponse: aioresponses) -> None:
         """Test get_capabilities returns only writable, present sensors."""
         mock_aioresponse.post(

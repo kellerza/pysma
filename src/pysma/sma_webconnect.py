@@ -48,6 +48,17 @@ from .sensor import Sensor, Sensor_Range, Sensors
 _LOG = logging.getLogger(__name__)
 
 
+def _has_nonzero_value(raw: Any) -> bool:
+    """Return True if a raw device response holds any value other than None or 0."""
+    if isinstance(raw, dict):
+        if "val" in raw:
+            return bool(raw["val"])
+        return any(_has_nonzero_value(item) for item in raw.values())
+    if isinstance(raw, list):
+        return any(_has_nonzero_value(item) for item in raw)
+    return False
+
+
 @dataclass
 class SMAWebConnect:
     """Class to connect to the SMA webconnect module and read parameters."""
@@ -553,22 +564,30 @@ class SMAWebConnect:
 
         _LOG.debug("Checking if Energy Meter is present...")
         # Detect and add Energy Meter sensors
+        em_serial = None
         if webconnect.energy_meter.key in sensor_keys:
             em_sensor = copy.copy(webconnect.energy_meter)
             em_sensor.extract_value(all_sensors)
+            em_serial = em_sensor.value
 
-            if em_sensor.value:
-                _LOG.debug(
-                    "Energy Meter with serial %s detected. Adding extra sensors.",
-                    em_sensor.value,
-                )
-                device_sensors.add(
-                    [
-                        sensor
-                        for sensor in webconnect.sensor_map[ENERGY_METER_VIA_INVERTER]
-                        if sensor not in device_sensors
-                    ]
-                )
+        # Some inverters report no meter serial (e.g. before dawn) while still
+        # relaying meter values; inverters without a meter may report 0
+        if em_serial or any(
+            _has_nonzero_value(all_sensors[sensor.key])
+            for sensor in webconnect.sensor_map[ENERGY_METER_VIA_INVERTER]
+            if sensor.key in sensor_keys
+        ):
+            _LOG.debug(
+                "Energy Meter with serial %s detected. Adding extra sensors.",
+                em_serial,
+            )
+            device_sensors.add(
+                [
+                    sensor
+                    for sensor in webconnect.sensor_map[ENERGY_METER_VIA_INVERTER]
+                    if sensor not in device_sensors
+                ]
+            )
 
         _LOG.debug("Finding connected optimizers...")
         # Detect and add Optimizer Sensors
