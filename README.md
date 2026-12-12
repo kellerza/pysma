@@ -55,3 +55,34 @@ logger:
 ## Energy Meter
 
 This library can read the second version of the emnergy meter, there is a separate Home Assistant OS Addon that could also read older Energy Meters directly. See [Energy Meter](https://github.com/kellerza/hassio-sma-em)
+
+### Speedwire multicast (Energy Meter and Sunny Home Manager 2.0)
+
+SMA Energy Meters and the Sunny Home Manager 2.0 push their measurements about once per
+second to the Speedwire multicast group `239.12.255.254`, UDP port `9522`. The
+`pysma.speedwire` module decodes these telegrams without a password or polling:
+
+```python
+import asyncio
+
+from pysma.speedwire import async_discover, async_listen
+
+
+async def main() -> None:
+    # Find the meters on the network, keyed by serial number
+    meters = await async_discover(duration=3)
+    print({serial: t.values["power_net"] for serial, t in meters.items()})
+
+    # Receive every telegram; pass source_ips on hosts with several networks
+    transport = await async_listen(lambda t: print(t.serial, t.values["power_net"]))
+    await asyncio.sleep(10)
+    transport.close()
+
+
+asyncio.run(main())
+```
+
+Each telegram has the serial, SUSy ID (device type) and software version, and a
+`values` dict with power (W), reactive / apparent power (var / VA), power factor,
+frequency (Hz), energy counters (kWh), and per phase (`L1_`, `L2_`, `L3_`) power,
+voltage (V) and current (A). `power_net` is import minus export.
